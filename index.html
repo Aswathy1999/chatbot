@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Chatbot</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<style>
+    #download-menu {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 5px;
+}
+
+#download-menu button {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+#download-menu button:hover {
+  transform: scale(1.2);
+}
+/* Default Light Theme */
+body {
+  background: #f4f4f4;
+  color: #222;
+  font-family: Arial, sans-serif;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* Dark Theme */
+body.dark-theme {
+  background: #121212;
+  color: #f9f9f9;
+}
+
+/* Toggle Button */
+.theme-btn {
+  position: absolute;
+  top: 10px;
+  right: 80px; /* move left of download icons */
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+/* Markdown Styles */
+.message.ai strong {
+  font-weight: bold;
+}
+.message.ai em {
+  font-style: italic;
+}
+.message.ai code {
+  background: #2d2d2d;
+  color: #f8f8f2;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.message.ai pre code {
+  display: block;
+  padding: 10px;
+  overflow-x: auto;
+}
+.message.ai ul, .message.ai ol {
+  margin-left: 20px;
+}
+#topBar {
+  position: absolute;  /* or fixed if you want it always visible */
+  top: 10px;
+  left: 300px;
+  z-index: 1000;
+}
+
+.voice-toggle {
+  background: #f4f4f4;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+.voice-toggle input {
+  margin-right: 6px;
+}
+
+
+
+</style>
+<body class="bg-gray-900 h-screen flex text-white">
+
+<!-- ---------------- Left Panel: Old Chats ---------------- -->
+<div class="w-1/4 bg-gray-800 border-r border-gray-700 p-4 flex flex-col">
+    <h2 class="text-2xl font-bold mb-4 text-gray-100">chat history</h2>
+    <button id="newChatBtn" class="mb-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-pink-500 hover:to-purple-500 text-white px-3 py-2 rounded shadow-lg transition">New Chat</button>
+    <div id="history" class="flex-1 overflow-y-auto space-y-2">
+{% for chat in chats %}
+<div class="flex justify-between p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 group">
+    <span onclick="loadOldChat('{{ chat.filename }}')">{{ chat.name }}</span>
+
+    <button onclick="deleteChat('{{ chat.filename }}', this)"
+            class="ml-2 text-red-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition duration-200">
+        &#128465;
+    </button>
+</div>
+{% endfor %}
+
+
+
+
+</div>
+
+</div>
+
+<!-- ---------------- Main Chat Panel ---------------- -->
+<div class="flex-1 flex flex-col">
+    <div id="chatWindow" class="flex-1 overflow-y-auto p-6 space-y-4">
+        <div id="placeholder" class="text-gray-500 text-center mt-20">
+            Start a new chat or click an old chat to load.
+        </div>
+    </div>
+    <div id="typing" class="px-4 py-2 text-sm text-gray-400 hidden">typing...</div>
+    <div class="p-4 bg-gray-800 border-t border-gray-700 flex gap-2">
+    <textarea id="userInput" rows="2" class="flex-1 border rounded-lg p-3 resize-none shadow-inner bg-gray-700 text-white placeholder-gray-400" placeholder="Type your message..."></textarea>
+    
+    <!-- Microphone Button -->
+    <button onclick="startListening()" id="micBtn">
+        <i class="fa-solid fa-microphone"></i>
+    </button>
+
+    <button id="sendBtn" class="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-indigo-500 hover:to-blue-500 text-white px-4 py-2 rounded-lg shadow-lg transition">Send</button>
+    <div id="messages" style="max-height: 400px; overflow-y: auto;"></div>
+
+</div>
+<div id="topBar">
+<label class="voice-toggle">
+  <input type="checkbox" id="voiceToggle"> 🔊 
+</label>
+</div>
+
+
+
+</div>
+<!-- Download Icon -->
+<!-- Download buttons (top-right corner) -->
+<div class="download-container">
+  <!-- TXT Download -->
+  <a href="/download/txt" class="download-btn" title="Download TXT">
+    <i class="fa-solid fa-file-lines"></i>
+  </a>
+
+  <!-- PDF Download with arrow down -->
+  <a href="/download/pdf" class="download-btn" title="Download PDF"> 
+    <i class="fa-solid fa-arrow-down"></i>
+  </a>
+</div>
+<button id="theme-toggle" class="theme-btn" title="Toggle Theme">
+  🌙
+</button>
+<script>
+// Chat messages array
+let messages = [];
+
+// ---------------- Render chat messages ----------------
+function renderChat() {
+    const chatWindow = document.getElementById("chatWindow");
+    chatWindow.innerHTML = "";
+
+    if (!messages.length) {
+        chatWindow.innerHTML = `<div class="text-gray-500 text-center mt-20">Start a new chat or click an old chat to load.</div>`;
+        return;
+    }
+
+    messages.forEach(msg => {
+        const msgDiv = document.createElement("div");
+        msgDiv.className = msg.role === "User" ? "text-right" : "text-left";
+        msgDiv.innerHTML = `<span class="inline-block px-4 py-2 rounded-2xl max-w-xs break-words shadow-lg ${
+            msg.role==="User" ? "bg-blue-500 text-white" : "bg-gray-700 text-gray-200"
+        }">${msg.message}</span>`;
+        chatWindow.appendChild(msgDiv);
+    });
+
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+// ---------------- Send user message ----------------
+async function sendMessage() {
+    const input = document.getElementById("userInput");
+    const message = input.value.trim();
+    if (!message) return;
+
+    // Add user message immediately
+    messages.push({ role: "User", message });
+    renderChat();
+    input.value = "";
+
+    // Show typing indicator
+    const typing = document.getElementById("typing");
+    typing.classList.remove("hidden");
+
+    try {
+        const res = await fetch("/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message })
+        });
+
+        const data = await res.json();
+
+        // Hide typing indicator
+        typing.classList.add("hidden");
+
+        // Add AI reply
+        messages.push({ role: "AI", message: data.reply });
+        renderChat();
+        const voiceEnabled = document.getElementById("voiceToggle").checked;
+        if (voiceEnabled) {
+            speakText(data.reply);
+        }
+
+        // Auto scroll down
+        const messagesDiv = document.getElementById("messages");
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+    } catch (err) {
+        typing.classList.add("hidden");
+        console.error("Error:", err);
+    }
+}
+
+// ---------------- New Chat ----------------
+document.getElementById("newChatBtn").addEventListener("click", async () => {
+    const chatWindow = document.getElementById("chatWindow");
+    chatWindow.innerHTML = `<div class="text-gray-400 text-center mt-10">Starting new chat...</div>`;
+
+    try {
+        const res = await fetch("/new_chat", { method: "POST" });
+        const data = await res.json();
+
+        // Clear messages for new chat
+        messages = data.messages;
+        renderChat();
+
+        // If old chat exists, add it to the left panel immediately
+        if (data.old_chat && data.old_chat.filename) {
+            const historyDiv = document.getElementById("history");
+            const div = document.createElement("div");
+            div.className = "relative group flex justify-between items-center p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition";
+            div.innerHTML = `
+                <span onclick="loadOldChat('${data.old_chat.filename}')">${data.old_chat.name}</span>
+                <button onclick="deleteChat('${data.old_chat.filename}', this)" 
+                    class="ml-2 text-red-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition duration-200">&#128465;</button>
+            `;
+            historyDiv.prepend(div); // add at top
+        }
+
+    } catch (err) {
+        console.error(err);
+    }
+});
+
+
+// ---------------- Load old chat ----------------
+async function loadOldChat(filename) {
+    const res = await fetch(`/load_chat/${filename}`);
+    const data = await res.json();
+    messages = data.messages;
+    renderChat();
+}
+
+fetch("/get_chats")
+  .then(res => res.json())
+  .then(chats => {
+      chats.reverse(); // newest chat at top
+      renderChatList(chats);
+  });
+
+
+// ---------------- Delete chat with inline popup ----------------
+function deleteChat(filename, btn) {
+    if (btn.parentElement.querySelector(".confirm-popup")) return;
+
+    const popup = document.createElement("div");
+    popup.className = "confirm-popup absolute right-10 top-0 bg-gray-800 text-white p-2 rounded shadow-md flex gap-2 text-sm z-10";
+    popup.innerHTML = `
+        <span>Delete?</span>
+        <button class="bg-red-500 hover:bg-red-600 px-2 rounded">Yes</button>
+        <button class="bg-gray-500 hover:bg-gray-600 px-2 rounded">No</button>
+    `;
+    btn.parentElement.appendChild(popup);
+
+    popup.querySelector("button:nth-child(2)").addEventListener("click", async () => {
+        const res = await fetch(`/delete_chat/${filename}`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.success) {
+            btn.parentElement.remove();
+        }
+        popup.remove();
+    });
+
+    popup.querySelector("button:nth-child(3)").addEventListener("click", () => {
+        popup.remove();
+    });
+}
+
+// ---------------- Enter / Shift+Enter support ----------------
+const input = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+
+sendBtn.addEventListener("click", sendMessage);
+
+input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+function downloadChat(format) {
+    window.location.href = `/download/${format}`;
+}
+// Theme Toggle
+const themeToggleBtn = document.getElementById("theme-toggle");
+
+// Load saved theme from localStorage
+if (localStorage.getItem("theme") === "dark") {
+  document.body.classList.add("dark-theme");
+  themeToggleBtn.textContent = "☀️"; // sun for light mode
+} else {
+  themeToggleBtn.textContent = "🌙"; // moon for dark mode
+}
+
+// Toggle Theme
+themeToggleBtn.addEventListener("click", () => {
+  document.body.classList.toggle("dark-theme");
+
+  if (document.body.classList.contains("dark-theme")) {
+    localStorage.setItem("theme", "dark");
+    themeToggleBtn.textContent = "☀️";
+  } else {
+    localStorage.setItem("theme", "light");
+    themeToggleBtn.textContent = "🌙";
+  }
+});
+function addMessage(sender, text) {
+  const chatBox = document.getElementById("chat-box");
+  const messageDiv = document.createElement("div");
+  messageDiv.classList.add("message", sender);
+
+  if (sender === "ai") {
+    // Render Markdown for AI responses
+    messageDiv.innerHTML = marked.parse(text);
+  } else {
+    // User messages remain plain
+    messageDiv.textContent = text;
+  }
+
+  chatBox.appendChild(messageDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+function startListening() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        alert("Sorry, your browser does not support speech recognition.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.start();
+
+    recognition.onstart = () => {
+        console.log("🎤 Listening...");
+        document.querySelector("#micBtn i").classList.replace("fa-microphone","fa-circle-stop");
+    };
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("userInput").value = transcript;
+        sendMessage();
+    };
+
+    recognition.onerror = (event) => {
+        console.error("Speech recognition error:", event.error);
+    };
+
+    recognition.onend = () => {
+        console.log("🎤 Stopped listening.");
+        document.querySelector("#micBtn i").classList.replace("fa-circle-stop","fa-microphone");
+    };
+}
+
+
+
+function speakText(text) {
+    if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";  // You can change language (e.g. "en-GB", "hi-IN")
+        utterance.rate = 1;        // Speed (0.5 = slow, 2 = fast)
+        utterance.pitch = 1;       // Pitch (0.5 = low, 2 = high)
+        speechSynthesis.speak(utterance);
+    } else {
+        console.error("Speech Synthesis not supported in this browser.");
+    }
+}
+
+let messagesDiv = document.getElementById("messages");
+if (messagesDiv) {
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+
+
+
+
+</script>
+</body>
+</html>
+

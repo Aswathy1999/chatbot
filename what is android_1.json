@@ -1,0 +1,12 @@
+[
+  {
+    "role": "User",
+    "message": "what is android",
+    "lang": "en"
+  },
+  {
+    "role": "AI",
+    "message": "Android is a mobile operating system developed by Google. It is based on a modified version of the Linux kernel and other open-source software, designed primarily for touchscreen mobile devices such as smartphones and tablets.\n\nAndroid provides a unified approach to software development for mobile devices, allowing developers to create applications that work on a variety of different products. The operating system also includes a large collection of applications developed by Google, including Gmail, Google Maps, and YouTube, as well as a digital distribution platform called Google Play that allows users to browse and download millions of free and paid applications.\n\nAndroid has a vast user base, making it the most popular mobile operating system worldwide. It is known for its flexibility, customization options, and the wide range of devices it supports.",
+    "lang": "en"
+  }
+]

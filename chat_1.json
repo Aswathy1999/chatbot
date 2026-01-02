@@ -1,0 +1,12 @@
+[
+  {
+    "role": "User",
+    "message": "hi",
+    "lang": "en"
+  },
+  {
+    "role": "AI",
+    "message": "Hello! How can I help you today?",
+    "lang": "en"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "role": "User",
+    "message": "what is python",
+    "lang": "en"
+  },
+  {
+    "role": "AI",
+    "message": "Python is a high-level, general-purpose programming language. It is a popular language used for various applications, including web development, data science, machine learning, artificial intelligence, and automation. Python is known for its simplicity, readability, and versatility, making it an excellent choice for beginners and experienced developers.\n\nPython was created by Guido van Rossum and first released in 1991. It has a design philosophy that emphasizes code readability and aims to provide a clear and concise syntax. Python uses indentation to define code blocks, making it visually organized and easy to understand.\n\nPython supports multiple programming paradigms, including object-oriented programming (OOP), procedural programming, and functional programming. It has a vast standard library that provides a wide range of functionalities, reducing the need for external libraries.\n\nPython's popularity can be attributed to its active community, extensive documentation, and numerous third-party packages and frameworks. Popular Python frameworks include Django for web development, TensorFlow and PyTorch for machine learning, and Pandas for data manipulation and analysis.\n\nPython is interpreted, meaning that the code is executed line by line, making it easier to debug and test. It also has an interactive shell, allowing developers to experiment and test code snippets quickly.\n\nOverall, Python is a versatile and powerful language widely used in various domains, offering a productive and efficient development experience.",
+    "lang": "en"
+  }
+]
